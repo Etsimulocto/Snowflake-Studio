@@ -97,6 +97,7 @@ input[type=color]{padding:2px;width:43px;height:30px;background:#0b1927;border:1
 <div class="sliders">
 <label class="slider"><span>Cold</span><input type="range" id="cold" min="0" max="100" value="55"><output for="cold">55</output></label>
 <label class="slider"><span>Moisture</span><input type="range" id="moisture" min="0" max="100" value="63"><output for="moisture">63</output></label>
+<label class="slider" title="Width at each growth node. Higher moisture makes the base thicker."><span>Node width</span><input type="range" id="node-width" min="0" max="100" value="40"><output for="node-width">40</output></label>
 <label class="slider" title="How far the branches extend from each arm"><span>Reach</span><input type="range" id="reach" min="0" max="100" value="56"><output for="reach">56</output></label>
 <label class="slider" title="How far back from each tip the line starts thinning"><span>Fade distance</span><input type="range" id="fade" min="0" max="100" value="45"><output for="fade">45</output></label>
 </div>
@@ -253,9 +254,12 @@ function buildCrystal(seed, pattern, cold, moisture, reach, additions = []) {
   return { lines, length, extent };
 }
 
-// Build a single filled silhouette. Overlapping branches share one opacity,
-// and terminal facets approach a point over the selected fade distance.
-function drawCrystal(context, crystal, x, y, radius, color, progress = Infinity, fade = .45) {
+// Fill one silhouette so overlapping branches share one opacity.
+function drawCrystal(context, crystal, x, y, radius, color, {
+  progress = Infinity, fade = .45, nodeWidth = .4, moisture = .58,
+} = {}) {
+  const rootWidth = nodeWidth * (1.1 + 1.4 * moisture);
+  const hairlineShoulder = .08;
   const armPath = new Path2D();
   for (const [x1, y1, x2, y2, thickness, tipRatio = 0] of crystal.lines) {
     const start = Math.hypot(x1, y1);
@@ -272,25 +276,25 @@ function drawCrystal(context, crystal, x, y, radius, color, progress = Infinity,
     const half = thickness / 2;
     const taperLength = Math.min(length, length * .04 + fade * (.10 + length * .84));
     const taperStart = 1 - taperLength / length;
-    const shoulder = Math.min(part, taperStart);
-    const taper = Math.max(0, (part - taperStart) / (1 - taperStart));
-    const tip = half * (tipRatio + (1 - tipRatio) * (1 - taper) ** 2);
-    const middle = (shoulder + part) / 2;
-    const middleWidth = half * (tipRatio + (1 - tipRatio) * (1 - taper / 2) ** 2);
-    const sx = x1 + dx * shoulder;
-    const sy = y1 + dy * shoulder;
-    const mx = x1 + dx * middle;
-    const my = y1 + dy * middle;
-    const ex = x1 + dx * part;
-    const ey = y1 + dy * part;
-    armPath.moveTo(x1 + nx * half, y1 + ny * half);
-    armPath.lineTo(sx + nx * half, sy + ny * half);
-    armPath.lineTo(mx + nx * middleWidth, my + ny * middleWidth);
-    armPath.lineTo(ex + nx * tip, ey + ny * tip);
-    armPath.lineTo(ex - nx * tip, ey - ny * tip);
-    armPath.lineTo(mx - nx * middleWidth, my - ny * middleWidth);
-    armPath.lineTo(sx - nx * half, sy - ny * half);
-    armPath.lineTo(x1 - nx * half, y1 - ny * half);
+    const profile = [0, hairlineShoulder, taperStart, (taperStart + part) / 2,
+      1 - hairlineShoulder, part].filter(position => position <= part).sort((a, b) => a - b);
+    const vertices = profile.map(position => {
+      const taper = Math.max(0, (position - taperStart) / (1 - taperStart));
+      const remaining = tipRatio + (1 - tipRatio) * (1 - taper) ** 2;
+      const hairline = Math.min(1, position / hairlineShoulder, (1 - position) / hairlineShoulder);
+      const base = Math.max(.34 * hairline * (1 - nodeWidth), rootWidth * (1 - .6 * position));
+      // The hexagonal rings keep their square ends.
+      const width = tipRatio === 1 ? half : half * base * remaining;
+      return [x1 + dx * position, y1 + dy * position, width];
+    });
+    const [rootX, rootY, rootHalf] = vertices[0];
+    armPath.moveTo(rootX + nx * rootHalf, rootY + ny * rootHalf);
+    for (const [px, py, width] of vertices.slice(1)) {
+      armPath.lineTo(px + nx * width, py + ny * width);
+    }
+    for (const [px, py, width] of vertices.reverse()) {
+      armPath.lineTo(px - nx * width, py - ny * width);
+    }
     armPath.closePath();
   }
   const flakePath = new Path2D();
@@ -339,7 +343,12 @@ function renderArtwork(context, w, h, progress, transparent) {
     }
     context.globalAlpha = 1;
   }
-  drawCrystal(context, geometry, w / 2, h / 2, radius, byId('ice').value, progress, Number(byId('fade').value) / 100);
+  drawCrystal(context, geometry, w / 2, h / 2, radius, byId('ice').value, {
+    progress,
+    fade: Number(byId('fade').value) / 100,
+    nodeWidth: Number(byId('node-width').value) / 100,
+    moisture: Number(byId('moisture').value) / 100,
+  });
 }
 
 function resize() {
@@ -451,10 +460,12 @@ for (const id of ['cold', 'moisture', 'reach']) {
     rebuild();
   });
 }
-byId('fade').addEventListener('input', event => {
-  document.querySelector('output[for="fade"]').value = event.target.value;
-  queuePaint();
-});
+for (const id of ['fade', 'node-width']) {
+  byId(id).addEventListener('input', event => {
+    document.querySelector('output[for="' + id + '"]').value = event.target.value;
+    queuePaint();
+  });
+}
 for (const id of ['background', 'color-a', 'color-b', 'ice']) {
   byId(id).addEventListener('input', () => {
     const solid = byId('background').value === 'solid';
