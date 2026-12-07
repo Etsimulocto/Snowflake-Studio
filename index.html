@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a1420">
-<title>Cold's Snowflake Studio � SpiralSide</title>
+<title>Cold's Snowflake Studio · SpiralSide</title>
 <meta name="description" content="Grow and sculpt six-sided snowflakes with Cold and Snowbit.">
 <meta property="og:title" content="Cold's Snowflake Studio">
 <meta property="og:description" content="Grow and sculpt six-sided snowflakes with Cold and Snowbit.">
@@ -77,7 +77,7 @@ input[type=color]{padding:2px;width:43px;height:30px;background:#0b1927;border:1
 <body>
 <main>
 <header>
-  <div class="brand"><a href="https://www.spiralside.com/">SpiralSide ?</a><h1>Cold's Snowflake Studio</h1></div>
+  <div class="brand"><a href="https://www.spiralside.com/">SpiralSide ↗</a><h1>Cold's Snowflake Studio</h1></div>
   <img class="cover" src="./cover.webp" width="320" height="150" alt="Cold holds a snow crystal while Snowbit bounds through the snow.">
 </header>
 <div class="workspace">
@@ -409,7 +409,7 @@ function addBranch(radius) {
   }
   edits.push({ radius, pattern, cold, moisture, reach });
   pulse = { start: performance.now(), radius };
-  hint.textContent = pattern + ' branches added � ' + edits.length + (edits.length === 1 ? ' edit' : ' edits');
+  hint.textContent = pattern + ' branches added · ' + edits.length + (edits.length === 1 ? ' edit' : ' edits');
   rebuild();
 }
 
@@ -491,7 +491,7 @@ canvas.addEventListener('keydown', event => {
 byId('undo').addEventListener('click', () => {
   edits.pop();
   pulse = null;
-  hint.textContent = 'Branch edit undone � ' + edits.length + ' left';
+  hint.textContent = 'Branch edit undone · ' + edits.length + ' left';
   rebuild();
 });
 
@@ -545,7 +545,7 @@ byId('download').addEventListener('click', () => {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    status.textContent = '2048 x 2048 PNG ready.';
+    status.textContent = '2048 × 2048 PNG ready.';
   }, 'image/png');
 });
 
@@ -554,4 +554,3 @@ new ResizeObserver(resize).observe(canvas);
 </script>
 </body>
 </html>
-
